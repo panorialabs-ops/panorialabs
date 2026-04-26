@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<header class="page-header">
+  <div>
+    <p class="eyebrow">Resumen</p>
+    <h2>Dashboard de licencias</h2>
+  </div>
+</header>
+
+<section class="stats-grid">
+  <article class="stat-card"><span>Total</span><strong>{{ counts.total }}</strong></article>
+  <article class="stat-card"><span>No usadas</span><strong>{{ counts.unused }}</strong></article>
+  <article class="stat-card"><span>Activas</span><strong>{{ counts.active }}</strong></article>
+  <article class="stat-card"><span>Vencidas</span><strong>{{ counts.expired }}</strong></article>
+  <article class="stat-card"><span>Bloqueadas</span><strong>{{ counts.blocked }}</strong></article>
+  <article class="stat-card"><span>Archivadas</span><strong>{{ counts.archived }}</strong></article>
+  <article class="stat-card"><span>Lifetime / Monthly</span><strong>{{ counts.lifetime }} / {{ counts.monthly }}</strong></article>
+</section>
+
+<section class="panel">
+  <div class="panel-header">
+    <h3>Licencias recientes</h3>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Cliente</th>
+          <th>Key</th>
+          <th>Tipo</th>
+          <th>Estado</th>
+          <th>Última lease</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in licenses %}
+        <tr>
+          <td>{{ item.customer_name }}</td>
+          <td><code>{{ item.license_key }}</code></td>
+          <td>{{ item.license_type }}</td>
+          <td><span class="badge badge-{{ item.status }}">{{ item.status }}</span></td>
+          <td>{{ item.last_lease_expires_at or "—" }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="5" class="empty">Todavía no hay licencias.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="panel">
+  <div class="panel-header">
+    <h3>Eventos recientes</h3>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Fecha</th>
+          <th>Evento</th>
+          <th>Actor</th>
+          <th>IP</th>
+          <th>Detalle</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for event in events %}
+        <tr>
+          <td>{{ event.created_at }}</td>
+          <td>{{ event.event_type }}</td>
+          <td>{{ event.actor_type }} / {{ event.actor_label }}</td>
+          <td>{{ event.ip_address or "—" }}</td>
+          <td><code>{{ event.details_json }}</code></td>
+        </tr>
+        {% else %}
+        <tr><td colspan="5" class="empty">Sin eventos todavía.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Equipos{% endblock %}
+{% block content %}
+<header class="page-header">
+  <div>
+    <p class="eyebrow">Bindings</p>
+    <h2>Equipos asociados</h2>
+  </div>
+</header>
+
+<section class="panel">
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Cliente</th>
+          <th>Key</th>
+          <th>Tipo</th>
+          <th>Estado</th>
+          <th>Machine ID</th>
+          <th>Nombre equipo</th>
+          <th>Activada</th>
+          <th>Última validación</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in machines %}
+        <tr>
+          <td>{{ item.customer_name }}</td>
+          <td><code>{{ item.license_key }}</code></td>
+          <td>{{ item.license_type }}</td>
+          <td><span class="badge badge-{{ item.status }}">{{ item.status }}</span></td>
+          <td><code>{{ item.machine_id }}</code></td>
+          <td>{{ item.machine_name or "—" }}</td>
+          <td>{{ item.activated_at or "—" }}</td>
+          <td>{{ item.last_validated_at or "—" }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="8" class="empty">Todavía no hay equipos asociados.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}
+

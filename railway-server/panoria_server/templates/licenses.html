@@ -1,0 +1,218 @@
+{% extends "base.html" %}
+{% block title %}Licencias{% endblock %}
+{% block content %}
+<header class="page-header">
+  <div>
+    <p class="eyebrow">Administracion</p>
+    <h2>Licencias</h2>
+  </div>
+  <div class="actions-row">
+    <a href="{{ url_for('admin.export_licenses') }}" class="btn btn-secondary">Exportar historial CSV</a>
+  </div>
+</header>
+
+<section class="panel">
+  <div class="panel-header">
+    <h3>Importar historial CSV</h3>
+  </div>
+  <form method="post" enctype="multipart/form-data" class="form-grid">
+    <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+    <input type="hidden" name="action" value="import_csv">
+
+    <label class="full-width">Archivo CSV
+      <input type="file" name="history_csv" accept=".csv,text/csv" required>
+    </label>
+
+    <div class="actions-row full-width">
+      <button type="submit" class="btn btn-primary">Importar CSV</button>
+      <span class="muted">Usa el mismo formato exportado desde este panel.</span>
+    </div>
+  </form>
+</section>
+
+<section class="panel">
+  <div class="panel-header">
+    <h3>Nueva licencia</h3>
+  </div>
+  <form method="post" class="form-grid">
+    <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+    <input type="hidden" name="action" value="create">
+
+    <label>Cliente
+      <input type="text" name="customer_name" maxlength="120" placeholder="Ej: Juan Perez">
+    </label>
+
+    <label>Telefono
+      <input type="text" name="customer_phone" maxlength="40" placeholder="Ej: +54 9 11 1234 5678">
+    </label>
+
+    <label>Tipo
+      <select name="license_type">
+        <option value="lifetime">lifetime</option>
+        <option value="monthly">monthly</option>
+        <option value="demo">demo</option>
+      </select>
+    </label>
+
+    <label>Estado de pago
+      <select name="payment_status">
+        <option value="paid">Pagada</option>
+        <option value="unpaid">No pagada</option>
+      </select>
+    </label>
+
+    <label>Key personalizada
+      <input type="text" name="custom_key" maxlength="48" placeholder="Opcional">
+    </label>
+
+    <label class="full-width">Notas
+      <textarea name="notes" rows="3" placeholder="Notas internas"></textarea>
+    </label>
+
+    <div class="actions-row full-width">
+      <button type="submit" class="btn btn-primary">Crear licencia</button>
+    </div>
+  </form>
+</section>
+
+{% if editing_license %}
+<section class="panel">
+  <div class="panel-header">
+    <div>
+      <h3>Editar licencia</h3>
+      <div class="muted">
+        <code>{{ editing_license.license_key }}</code>
+        · {{ "de por vida" if editing_license.license_type == "lifetime" else ("demo" if editing_license.license_type == "demo" else "por mes") }}
+        · estado {{ editing_license.status }}
+      </div>
+    </div>
+    <a href="{{ url_for('admin.licenses') }}" class="btn btn-secondary">Cancelar</a>
+  </div>
+  <form method="post" class="form-grid">
+    <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+    <input type="hidden" name="action" value="update_details">
+    <input type="hidden" name="license_id" value="{{ editing_license.id }}">
+
+    <label>Cliente
+      <input type="text" name="customer_name" maxlength="120" value="{{ editing_license.customer_name }}" placeholder="Ej: Juan Perez">
+    </label>
+
+    <label>Telefono
+      <input type="text" name="customer_phone" maxlength="40" value="{{ editing_license.customer_phone or '' }}" placeholder="Ej: +54 9 11 1234 5678">
+    </label>
+
+    <label class="full-width">Notas
+      <textarea name="notes" rows="4" placeholder="Notas internas">{{ editing_license.notes or '' }}</textarea>
+    </label>
+
+    <div class="actions-row full-width">
+      <button type="submit" class="btn btn-primary">Guardar cambios</button>
+      <span class="muted">Puedes corregir nombre, telefono y notas sin cambiar la key.</span>
+    </div>
+  </form>
+</section>
+{% endif %}
+
+<section class="panel">
+  <div class="panel-header">
+    <h3>Listado de licencias</h3>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Cliente</th>
+          <th>Telefono</th>
+          <th>Key</th>
+          <th>Tipo</th>
+          <th>Estado</th>
+          <th>Pago</th>
+          <th>Equipo</th>
+          <th>Vigente hasta</th>
+          <th>Ultima validacion</th>
+          <th>Acciones</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in licenses %}
+        <tr>
+          <td>
+            <strong>{{ item.customer_name }}</strong>
+            {% if item.notes %}
+            <div class="muted">{{ item.notes }}</div>
+            {% endif %}
+          </td>
+          <td>{{ item.customer_phone or "-" }}</td>
+          <td><code>{{ item.license_key }}</code></td>
+          <td><span class="badge badge-type">{{ "de por vida" if item.license_type == "lifetime" else ("demo" if item.license_type == "demo" else "por mes") }}</span></td>
+          <td><span class="badge badge-{{ item.status }}">{{ item.status }}</span></td>
+          <td>{{ item.payment_status }}</td>
+          <td>
+            {% if item.machine_id %}
+              <div><code>{{ item.machine_id }}</code></div>
+              <div class="muted">{{ item.machine_name or "Equipo principal" }}</div>
+            {% else %}
+              <span class="muted">Sin asociar</span>
+            {% endif %}
+          </td>
+          <td>{{ item.last_lease_expires_at or "-" }}</td>
+          <td>{{ item.last_validated_at or "-" }}</td>
+          <td>
+            <div class="inline-actions">
+              <a href="{{ url_for('admin.licenses', edit=item.id) }}" class="btn btn-secondary btn-sm">Editar</a>
+
+              {% if item.status == "archived" %}
+              <span class="muted">Archivada</span>
+              {% else %}
+              {% if item.license_type == "monthly" %}
+              <form method="post">
+                <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+                <input type="hidden" name="action" value="{{ 'mark_unpaid' if item.payment_status == 'paid' else 'mark_paid' }}">
+                <input type="hidden" name="license_id" value="{{ item.id }}">
+                <button type="submit" class="btn btn-secondary btn-sm">
+                  {{ "Marcar no pagada" if item.payment_status == "paid" else "Marcar pagada" }}
+                </button>
+              </form>
+              {% endif %}
+
+              <form method="post">
+                <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+                <input type="hidden" name="action" value="{{ 'unblock' if item.status == 'blocked' else 'block' }}">
+                <input type="hidden" name="license_id" value="{{ item.id }}">
+                <button type="submit" class="btn btn-secondary btn-sm">
+                  {{ "Desbloquear" if item.status == "blocked" else "Bloquear" }}
+                </button>
+              </form>
+
+              <form method="post">
+                <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+                <input type="hidden" name="action" value="reset_machine">
+                <input type="hidden" name="license_id" value="{{ item.id }}">
+                <button type="submit" class="btn btn-secondary btn-sm">Resetear equipo</button>
+              </form>
+
+              <form method="post" onsubmit="return confirm('Archivar esta licencia?');">
+                <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+                <input type="hidden" name="action" value="archive">
+                <input type="hidden" name="license_id" value="{{ item.id }}">
+                <button type="submit" class="btn btn-danger btn-sm">Archivar</button>
+              </form>
+              {% endif %}
+
+              <form method="post" onsubmit="return confirm('Eliminar definitivamente esta licencia? Esto borra tambien su historial asociado.');">
+                <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+                <input type="hidden" name="action" value="delete_permanently">
+                <input type="hidden" name="license_id" value="{{ item.id }}">
+                <button type="submit" class="btn btn-danger btn-sm">Eliminar</button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="10" class="empty">No hay licencias cargadas.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}
